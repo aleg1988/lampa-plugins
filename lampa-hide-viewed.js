@@ -2,95 +2,82 @@
 (function () {
     'use strict';
 
-    if (window.hideViewedV7) return;
-    window.hideViewedV7 = true;
+    if (window.hideViewedV8) return;
+    window.hideViewedV8 = true;
 
-    var TAG = '[HideViewed V7]';
+    var TAG = '[HideViewed V8]';
 
-    // Получаем ID просмотренных фильмов
+    // Получаем список просмотренных
     function getViewedIds() {
         var ids = Object.create(null);
-        var list = [];
 
         try {
-            ['viewed', 'wath', 'watched'].forEach(function (type) {
-                var items = Lampa.Favorite.get({ type: type });
+            var items = Lampa.Favorite.get({ type: 'viewed' }) || [];
 
-                if (Array.isArray(items)) {
-                    list = list.concat(items);
+            items.forEach(function (item) {
+                if (item && item.id != null) {
+                    ids[String(item.id)] = true;
                 }
             });
         } catch (e) {
-            console.warn(TAG, e);
+            console.warn(TAG, 'Favorite.get:', e);
         }
-
-        list.forEach(function (item) {
-            if (item && item.id != null) {
-                ids[String(item.id)] = true;
-            }
-        });
 
         return ids;
     }
 
-    // Проверяем, является ли объект фильмом или сериалом
-    function isMovie(item) {
-        if (!item || typeof item !== 'object') return false;
-
-        return item.id != null &&
+    // Определяем фильм или сериал
+    function isMedia(item) {
+        return item &&
+            typeof item === 'object' &&
+            item.id != null &&
             (
                 item.media_type === 'movie' ||
                 item.media_type === 'tv' ||
-                !!item.release_date ||
-                !!item.first_air_date
+                item.release_date ||
+                item.first_air_date
             );
     }
 
-    // Проверяем статус просмотра
+    // Проверяем отметку просмотра
     function isViewed(item, ids) {
-        if (!isMovie(item)) return false;
+        if (!isMedia(item)) return false;
 
         if (ids[String(item.id)]) return true;
 
         try {
             var status = Lampa.Favorite.check(item);
-
-            return !!(
-                status &&
-                (status.viewed || status.wath || status.watched)
-            );
+            return !!(status && status.viewed);
         } catch (e) {
             return false;
         }
     }
 
-    // Фильтруем массив фильмов
-    function filterArray(arr, ids) {
-        if (!Array.isArray(arr)) return arr;
+    // Фильтрация списков
+    function filterList(list, ids) {
+        if (!Array.isArray(list)) return list;
 
-        return arr.filter(function (item) {
+        return list.filter(function (item) {
             return !isViewed(item, ids);
         });
     }
 
-    // Обрабатываем вложенные ответы API
-    function walk(data, ids, depth) {
+    // Обработка ответов API и вложенных списков
+    function filterResponse(data, ids, depth) {
         if (!data || typeof data !== 'object' || depth > 5) return;
 
-        if (Array.isArray(data)) {
-            return;
-        }
+        if (Array.isArray(data)) return;
 
         [
             'results',
-            'cast',
-            'crew',
             'items',
             'movies',
-            'shows'
+            'shows',
+            'cast',
+            'crew'
         ].forEach(function (key) {
             if (Array.isArray(data[key])) {
-                data[key] = filterArray(data[key], ids);
+                data[key] = filterList(data[key], ids);
             }
         });
 
@@ -101,44 +88,42 @@
             'combined_credits'
         ].forEach(function (key) {
             if (data[key] && typeof data[key] === 'object') {
-                walk(data[key], ids, depth + 1);
+                filterResponse(data[key], ids, depth + 1);
             }
         });
     }
 
-    // Чёрно-белые просмотренные карточки
-    function addStyles() {
-        if (document.getElementById('hide-viewed-v7-style')) return;
+    // Чёрно-белые постеры
+    function installGrayscale() {
+        if (document.getElementById('hide-viewed-v8-css')) return;
 
-        var style = document.createElement('style');
+        var css = document.createElement('style');
+        css.id = 'hide-viewed-v8-css';
 
-        style.id = 'hide-viewed-v7-style';
-
-        style.textContent = `
-            .card:has(.card__marker--viewed) .card__view,
+        css.textContent = `
             .card:has(.card__marker--viewed) .card__view img,
+            .card:has(.card__marker--viewed) .card__view,
             .card:has(.card__marker--viewed) .card__img,
-            .card:has(.card__marker--viewed) .card__img img,
-            .card:has(.card__marker--viewed) img {
+            .card:has(.card__marker--viewed) .card__img img {
                 filter: grayscale(100%) !important;
             }
 
-            .card:has(.card__marker--viewed) {
-                opacity: 0.8;
+            .card:has(.card__marker--viewed) .card__view {
+                opacity: 0.75;
             }
         `;
 
-        document.head.appendChild(style);
+        document.head.appendChild(css);
     }
 
-    // Запуск наблюдения за новыми карточками
+    // Следим за появлением новых карточек
     function observeCards() {
-        addStyles();
+        installGrayscale();
 
         if (!document.body) return;
 
         var observer = new MutationObserver(function () {
-            addStyles();
+            installGrayscale();
         });
 
         observer.observe(document.body, {
@@ -147,14 +132,8 @@
         });
     }
 
-    // Основной запуск
-    function start() {
-        if (
-            !window.Lampa ||
-            !Lampa.Listener ||
-            !Lampa.Favorite
-        ) return;
-
+    // Перехват ответов Lampa
+    function hookRequests() {
         Lampa.Listener.follow('request_secuses', function (event) {
             try {
                 if (!event || !event.data) return;
@@ -163,31 +142,37 @@
                     event.params && event.params.url || ''
                 );
 
-                // Поиск оставляем без изменений
-                if (
-                    url.indexOf('/search/') !== -1 ||
-                    url.indexOf('/search?') !== -1
-                ) return;
+                // Поиск не фильтруем
+                if (/\/search(?:\/|\?|$)/i.test(url)) return;
 
-                walk(event.data, getViewedIds(), 0);
+                var ids = getViewedIds();
+
+                filterResponse(event.data, ids, 0);
 
             } catch (e) {
                 console.warn(TAG, e);
             }
         });
+    }
 
+    function start() {
+        if (
+            !window.Lampa ||
+            !Lampa.Listener ||
+            !Lampa.Favorite
+        ) return;
+
+        hookRequests();
         observeCards();
 
-        console.log(TAG, 'Plugin loaded');
+        console.log(TAG, 'Plugin active');
     }
 
     if (window.appready) {
         start();
-    } else if (window.Lampa && Lampa.Listener) {
+    } else {
         Lampa.Listener.follow('app', function (event) {
-            if (event && event.type === 'ready') {
-                start();
-            }
+            if (event && event.type === 'ready') start();
         });
     }
 })();
