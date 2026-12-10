@@ -2,11 +2,12 @@
 (function () {
     'use strict';
 
-    if (window.hideViewedV6) return;
-    window.hideViewedV6 = true;
+    if (window.hideViewedV7) return;
+    window.hideViewedV7 = true;
 
-    var TAG = '[HideViewed V6]';
+    var TAG = '[HideViewed V7]';
 
+    // Получаем ID просмотренных фильмов
     function getViewedIds() {
         var ids = Object.create(null);
         var list = [];
@@ -14,30 +15,38 @@
         try {
             ['viewed', 'wath', 'watched'].forEach(function (type) {
                 var items = Lampa.Favorite.get({ type: type });
-                if (Array.isArray(items)) list = list.concat(items);
+
+                if (Array.isArray(items)) {
+                    list = list.concat(items);
+                }
             });
-        } catch (e) {}
+        } catch (e) {
+            console.warn(TAG, e);
+        }
 
         list.forEach(function (item) {
-            if (!item || item.id == null) return;
-            ids[String(item.id)] = true;
+            if (item && item.id != null) {
+                ids[String(item.id)] = true;
+            }
         });
 
         return ids;
     }
 
+    // Проверяем, является ли объект фильмом или сериалом
     function isMovie(item) {
         if (!item || typeof item !== 'object') return false;
 
         return item.id != null &&
-            (item.media_type === 'movie' ||
-             item.media_type === 'tv' ||
-             item.release_date ||
-             item.first_air_date ||
-             item.title ||
-             item.name);
+            (
+                item.media_type === 'movie' ||
+                item.media_type === 'tv' ||
+                !!item.release_date ||
+                !!item.first_air_date
+            );
     }
 
+    // Проверяем статус просмотра
     function isViewed(item, ids) {
         if (!isMovie(item)) return false;
 
@@ -46,29 +55,29 @@
         try {
             var status = Lampa.Favorite.check(item);
 
-            return !!(status &&
-                (status.viewed || status.wath || status.watched));
-        } catch (e) {}
-
-        return false;
+            return !!(
+                status &&
+                (status.viewed || status.wath || status.watched)
+            );
+        } catch (e) {
+            return false;
+        }
     }
 
+    // Фильтруем массив фильмов
     function filterArray(arr, ids) {
         if (!Array.isArray(arr)) return arr;
 
         return arr.filter(function (item) {
-            if (!isMovie(item)) return true;
             return !isViewed(item, ids);
         });
     }
 
+    // Обрабатываем вложенные ответы API
     function walk(data, ids, depth) {
         if (!data || typeof data !== 'object' || depth > 5) return;
 
         if (Array.isArray(data)) {
-            data.forEach(function (item) {
-                walk(item, ids, depth + 1);
-            });
             return;
         }
 
@@ -97,57 +106,54 @@
         });
     }
 
+    // Чёрно-белые просмотренные карточки
     function addStyles() {
-        if (document.getElementById('hide-viewed-v6-style')) return;
+        if (document.getElementById('hide-viewed-v7-style')) return;
 
         var style = document.createElement('style');
-        style.id = 'hide-viewed-v6-style';
+
+        style.id = 'hide-viewed-v7-style';
 
         style.textContent = `
-            .card.hide-viewed-gray .card__view,
-            .card.hide-viewed-gray .card__img,
-            .card.hide-viewed-gray .card__img img,
-            .card.hide-viewed-gray img {
+            .card:has(.card__marker--viewed) .card__view,
+            .card:has(.card__marker--viewed) .card__view img,
+            .card:has(.card__marker--viewed) .card__img,
+            .card:has(.card__marker--viewed) .card__img img,
+            .card:has(.card__marker--viewed) img {
                 filter: grayscale(100%) !important;
             }
 
-            .card.hide-viewed-gray {
-                opacity: 0.75;
+            .card:has(.card__marker--viewed) {
+                opacity: 0.8;
             }
         `;
 
         document.head.appendChild(style);
     }
 
-    function updateCardColors() {
-        var ids = getViewedIds();
+    // Запуск наблюдения за новыми карточками
+    function observeCards() {
+        addStyles();
 
-        document.querySelectorAll('.card').forEach(function (card) {
-            var item = card.data ||
-                       card._data ||
-                       card.__data;
+        if (!document.body) return;
 
-            if (!item && card.getAttribute('data-id')) {
-                item = {
-                    id: card.getAttribute('data-id'),
-                    media_type: card.getAttribute('data-type')
-                };
-            }
+        var observer = new MutationObserver(function () {
+            addStyles();
+        });
 
-            if (!item) return;
-
-            if (isViewed(item, ids)) {
-                card.classList.add('hide-viewed-gray');
-            } else {
-                card.classList.remove('hide-viewed-gray');
-            }
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true
         });
     }
 
+    // Основной запуск
     function start() {
-        if (!window.Lampa ||
+        if (
+            !window.Lampa ||
             !Lampa.Listener ||
-            !Lampa.Favorite) return;
+            !Lampa.Favorite
+        ) return;
 
         Lampa.Listener.follow('request_secuses', function (event) {
             try {
@@ -157,40 +163,31 @@
                     event.params && event.params.url || ''
                 );
 
-                if (url.indexOf('/search/') !== -1 ||
-                    url.indexOf('/search?') !== -1) return;
+                // Поиск оставляем без изменений
+                if (
+                    url.indexOf('/search/') !== -1 ||
+                    url.indexOf('/search?') !== -1
+                ) return;
 
                 walk(event.data, getViewedIds(), 0);
 
-                setTimeout(updateCardColors, 100);
             } catch (e) {
                 console.warn(TAG, e);
             }
         });
 
-        addStyles();
+        observeCards();
 
-        if (document.body) {
-            var observer = new MutationObserver(function () {
-                updateCardColors();
-            });
-
-            observer.observe(document.body, {
-                childList: true,
-                subtree: true
-            });
-        }
-
-        updateCardColors();
-
-        console.log(TAG, 'Active');
+        console.log(TAG, 'Plugin loaded');
     }
 
     if (window.appready) {
         start();
     } else if (window.Lampa && Lampa.Listener) {
         Lampa.Listener.follow('app', function (event) {
-            if (event && event.type === 'ready') start();
+            if (event && event.type === 'ready') {
+                start();
+            }
         });
     }
 })();
