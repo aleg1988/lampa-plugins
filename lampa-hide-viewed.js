@@ -2,10 +2,10 @@
 (function () {
     'use strict';
 
-    if (window.hideViewedV9) return;
-    window.hideViewedV9 = true;
+    if (window.hideViewedV10) return;
+    window.hideViewedV10 = true;
 
-    var TAG = '[HideViewed V9]';
+    var TAG = '[HideViewed V10]';
 
     // Получаем список просмотренных фильмов
     function getViewedIds() {
@@ -95,10 +95,10 @@
 
     // Зелёная галочка на просмотренных постерах
     function installStyle() {
-        if (document.getElementById('hide-viewed-v9-css')) return;
+        if (document.getElementById('hide-viewed-v10-css')) return;
 
         var css = document.createElement('style');
-        css.id = 'hide-viewed-v9-css';
+        css.id = 'hide-viewed-v10-css';
 
         css.textContent = `
             .card:has(.card__marker--viewed) .card__view {
@@ -135,7 +135,6 @@
                     0 2px 12px rgba(0, 0, 0, .55),
                     0 0 24px rgba(0, 255, 70, .9);
                 background: rgba(0, 190, 55, .34);
-                border: 2px solid rgba(0, 255, 70, .9);
                 border-radius: inherit;
                 pointer-events: none;
             }
@@ -148,13 +147,13 @@
     function observeCards() {
         installStyle();
 
-        if (!document.body || window.hideViewedV9Observer) return;
+        if (!document.body || window.hideViewedV10Observer) return;
 
-        window.hideViewedV9Observer = new MutationObserver(function () {
+        window.hideViewedV10Observer = new MutationObserver(function () {
             installStyle();
         });
 
-        window.hideViewedV9Observer.observe(document.body, {
+        window.hideViewedV10Observer.observe(document.body, {
             childList: true,
             subtree: true
         });
@@ -196,9 +195,9 @@
         console.log(TAG, 'Plugin active');
     }
 
-    if (window.appready) {
+    if (window.appready && window.Lampa) {
         start();
-    } else {
+    } else if (window.Lampa && Lampa.Listener) {
         Lampa.Listener.follow('app', function (event) {
             if (event && event.type === 'ready') start();
         });
