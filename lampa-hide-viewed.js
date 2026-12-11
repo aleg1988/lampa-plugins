@@ -2,12 +2,12 @@
 (function () {
     'use strict';
 
-    if (window.hideViewedV8) return;
-    window.hideViewedV8 = true;
+    if (window.hideViewedV9) return;
+    window.hideViewedV9 = true;
 
-    var TAG = '[HideViewed V8]';
+    var TAG = '[HideViewed V9]';
 
-    // Получаем список просмотренных
+    // Получаем список просмотренных фильмов
     function getViewedIds() {
         var ids = Object.create(null);
 
@@ -93,23 +93,51 @@
         });
     }
 
-    // Чёрно-белые постеры
-    function installGrayscale() {
-        if (document.getElementById('hide-viewed-v8-css')) return;
+    // Зелёная галочка на просмотренных постерах
+    function installStyle() {
+        if (document.getElementById('hide-viewed-v9-css')) return;
 
         var css = document.createElement('style');
-        css.id = 'hide-viewed-v8-css';
+        css.id = 'hide-viewed-v9-css';
 
         css.textContent = `
-            .card:has(.card__marker--viewed) .card__view img,
-            .card:has(.card__marker--viewed) .card__view,
-            .card:has(.card__marker--viewed) .card__img,
-            .card:has(.card__marker--viewed) .card__img img {
-                filter: grayscale(100%) !important;
+            .card:has(.card__marker--viewed) .card__view {
+                position: relative !important;
+                overflow: hidden !important;
+                opacity: 1 !important;
             }
 
-            .card:has(.card__marker--viewed) .card__view {
-                opacity: 0.75;
+            .card:has(.card__marker--viewed) .card__view img,
+            .card:has(.card__marker--viewed) .card__img,
+            .card:has(.card__marker--viewed) .card__img img {
+                filter: none !important;
+            }
+
+            .card:has(.card__marker--viewed) .card__marker--viewed {
+                display: none !important;
+            }
+
+            .card:has(.card__marker--viewed) .card__view::after {
+                content: '✓';
+                position: absolute;
+                inset: 0;
+                z-index: 20;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                box-sizing: border-box;
+                color: #fff;
+                font-family: Arial, sans-serif;
+                font-size: clamp(56px, 13vw, 112px);
+                font-weight: 900;
+                line-height: 1;
+                text-shadow:
+                    0 2px 12px rgba(0, 0, 0, .55),
+                    0 0 24px rgba(0, 255, 70, .9);
+                background: rgba(0, 190, 55, .34);
+                border: 2px solid rgba(0, 255, 70, .9);
+                border-radius: inherit;
+                pointer-events: none;
             }
         `;
 
@@ -118,15 +146,15 @@
 
     // Следим за появлением новых карточек
     function observeCards() {
-        installGrayscale();
+        installStyle();
 
-        if (!document.body) return;
+        if (!document.body || window.hideViewedV9Observer) return;
 
-        var observer = new MutationObserver(function () {
-            installGrayscale();
+        window.hideViewedV9Observer = new MutationObserver(function () {
+            installStyle();
         });
 
-        observer.observe(document.body, {
+        window.hideViewedV9Observer.observe(document.body, {
             childList: true,
             subtree: true
         });
