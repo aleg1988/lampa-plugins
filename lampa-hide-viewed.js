@@ -2,49 +2,35 @@
 (function () {
     'use strict';
 
-    if (window.hideViewedV12) return;
-    window.hideViewedV12 = true;
+    if (window.hideViewedV13) return;
+    window.hideViewedV13 = true;
 
-    var TAG = '[HideViewed V12]';
-    var CARD_CLASS = 'hide-viewed-v12';
-    var STYLE_ID = 'hide-viewed-v12-css';
+    var TAG = '[HideViewed V13]';
+    var CARD_CLASS = 'hide-viewed-v13';
+    var STYLE_ID = 'hide-viewed-v13-css';
 
-    // Получаем просмотренные фильмы
     function getViewedIds() {
         var ids = Object.create(null);
-
         try {
             var items = Lampa.Favorite.get({ type: 'viewed' }) || [];
-
             items.forEach(function (item) {
-                if (item && item.id != null) {
-                    ids[String(item.id)] = true;
-                }
+                if (item && item.id != null) ids[String(item.id)] = true;
             });
         } catch (e) {
             console.warn(TAG, e);
         }
-
         return ids;
     }
 
     function isMedia(item) {
-        return item &&
-            typeof item === 'object' &&
-            item.id != null &&
-            (
-                item.media_type === 'movie' ||
-                item.media_type === 'tv' ||
-                item.release_date ||
-                item.first_air_date
-            );
+        return item && typeof item === 'object' && item.id != null &&
+            (item.media_type === 'movie' || item.media_type === 'tv' ||
+             item.release_date || item.first_air_date);
     }
 
     function isViewed(item, ids) {
         if (!isMedia(item)) return false;
-
         if (ids[String(item.id)]) return true;
-
         try {
             var status = Lampa.Favorite.check(item);
             return !!(status && status.viewed);
@@ -53,157 +39,143 @@
         }
     }
 
-    // Фильтрация списков
     function filterList(list, ids) {
         if (!Array.isArray(list)) return list;
-
         return list.filter(function (item) {
             return !isViewed(item, ids);
         });
     }
 
     function filterResponse(data, ids, depth) {
-        if (!data || typeof data !== 'object' || depth > 5) return;
-        if (Array.isArray(data)) return;
+        if (!data || typeof data !== 'object' || depth > 5 || Array.isArray(data)) return;
 
-        [
-            'results',
-            'items',
-            'movies',
-            'shows',
-            'cast',
-            'crew'
-        ].forEach(function (key) {
-            if (Array.isArray(data[key])) {
-                data[key] = filterList(data[key], ids);
-            }
+        ['results', 'items', 'movies', 'shows', 'cast', 'crew'].forEach(function (key) {
+            if (Array.isArray(data[key])) data[key] = filterList(data[key], ids);
         });
 
-        [
-            'data',
-            'response',
-            'credits',
-            'combined_credits'
-        ].forEach(function (key) {
+        ['data', 'response', 'credits', 'combined_credits'].forEach(function (key) {
             if (data[key] && typeof data[key] === 'object') {
                 filterResponse(data[key], ids, depth + 1);
             }
         });
     }
 
-    // Оформление просмотренной карточки
     function installStyle() {
         if (document.getElementById(STYLE_ID)) return;
 
+        var oldStyle = document.getElementById('hide-viewed-v12-css');
+        if (oldStyle) oldStyle.remove();
+
         var css = document.createElement('style');
         css.id = STYLE_ID;
-
         css.textContent = `
-            .${CARD_CLASS} .card__view {
-                position: relative !important;
-                overflow: hidden !important;
-                border-radius: inherit !important;
-                isolation: isolate;
-                box-shadow:
-                    inset 0 0 0 2px rgba(111, 220, 157, .9),
-                    0 0 5px rgba(111, 220, 157, .16) !important;
-            }
-
-            /* Убираем стандартную отметку Lampa */
             .${CARD_CLASS} .card__marker--viewed {
                 display: none !important;
             }
 
-            /* Лёгкое затемнение постера */
+            .${CARD_CLASS} .card__view {
+                position: relative !important;
+                overflow: hidden !important;
+                border-radius: 8px !important;
+                isolation: isolate !important;
+                box-shadow: none !important;
+            }
+
             .${CARD_CLASS} .card__view::before {
                 content: '';
                 position: absolute;
                 inset: 0;
                 z-index: 4;
-                background: rgba(0, 0, 0, .24);
-                border-radius: inherit;
+                display: block;
+                background: rgba(0, 0, 0, .42);
+                border-radius: 8px;
                 pointer-events: none;
             }
 
-            /* Рамка точно внутри области постера */
             .${CARD_CLASS} .card__view::after {
                 content: '';
                 position: absolute;
-                inset: 2px;
-                z-index: 5;
-                border: 2px solid rgba(111, 220, 157, .9);
-                border-radius: inherit;
+                inset: 3px;
+                z-index: 6;
+                display: block;
                 box-sizing: border-box;
+                border: 2px solid rgba(111, 220, 157, .92);
+                border-radius: 6px;
                 pointer-events: none;
             }
 
-            /* Нижняя статусная плашка */
-            .${CARD_CLASS} .hv12-status {
+            .${CARD_CLASS} .hv13-status {
                 position: absolute;
-                z-index: 10;
-                left: 50%;
-                bottom: 9px;
-                transform: translateX(-50%);
+                z-index: 7;
+                left: 7px;
+                right: 7px;
+                bottom: 8px;
+                width: auto;
+                max-width: none;
+                min-width: 0;
+                box-sizing: border-box;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                gap: 5px;
-                padding: 6px 10px;
-                max-width: calc(100% - 14px);
-                box-sizing: border-box;
+                gap: 4px;
+                padding: 5px 4px;
+                overflow: hidden;
                 white-space: nowrap;
-                border-radius: 7px;
-                background: rgba(12, 30, 22, .91);
-                border: 1px solid rgba(132, 225, 169, .75);
-                color: #C4F5D5;
+                border-radius: 6px;
+                background: rgba(10, 27, 19, .96);
+                border: 1px solid rgba(132, 225, 169, .78);
+                color: #D0F5DE;
                 font-family: Arial, sans-serif;
-                font-size: 10px;
+                font-size: 9px;
                 font-weight: 700;
-                letter-spacing: .45px;
-                line-height: 1;
-                box-shadow: 0 2px 7px rgba(0, 0, 0, .35);
+                letter-spacing: .2px;
+                line-height: 1.15;
+                box-shadow: none;
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .hv12-status-check {
+            .${CARD_CLASS} .hv13-status-check {
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
-                width: 15px;
-                height: 15px;
-                flex: 0 0 15px;
+                width: 13px;
+                height: 13px;
+                flex: 0 0 13px;
                 border-radius: 50%;
                 background: #73D99D;
                 color: #10271A;
-                font-size: 11px;
+                font-size: 10px;
                 font-weight: 900;
+                line-height: 13px;
             }
 
-            /* Старые элементы V11 */
+            .${CARD_CLASS} .hv13-status-label {
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
             .hide-viewed-v11 .hv11-frame,
             .hide-viewed-v11 .hv11-symbol {
                 display: none !important;
             }
         `;
-
         document.head.appendChild(css);
     }
 
-    // Добавляем статус
     function createOverlay(card) {
         var view = card.querySelector('.card__view');
-        if (!view) return;
-
-        if (view.querySelector('.hv12-status')) return;
+        if (!view || view.querySelector('.hv13-status')) return;
 
         var status = document.createElement('div');
-        status.className = 'hv12-status';
+        status.className = 'hv13-status';
 
         var check = document.createElement('span');
-        check.className = 'hv12-status-check';
+        check.className = 'hv13-status-check';
         check.textContent = '✓';
 
         var label = document.createElement('span');
+        label.className = 'hv13-status-label';
         label.textContent = 'ПРОСМОТРЕНО';
 
         status.appendChild(check);
@@ -211,60 +183,48 @@
         view.appendChild(status);
     }
 
-    // Обновляем карточки
     function updateCards() {
         if (!document.body) return;
-
         installStyle();
 
-        var cards = document.querySelectorAll('.card');
-
-        cards.forEach(function (card) {
+        document.querySelectorAll('.card').forEach(function (card) {
             var marker = card.querySelector('.card__marker--viewed');
             var view = card.querySelector('.card__view');
 
             if (marker && view) {
                 card.classList.add(CARD_CLASS);
+                card.classList.remove('hide-viewed-v12');
                 createOverlay(card);
             } else {
                 card.classList.remove(CARD_CLASS);
-
                 if (view) {
-                    var status = view.querySelector('.hv12-status');
+                    var status = view.querySelector('.hv13-status');
                     if (status) status.remove();
                 }
             }
         });
     }
 
-    // Наблюдение за карточками
     function observeCards() {
         updateCards();
+        if (window.hideViewedV13Observer) return;
 
-        if (window.hideViewedV12Observer) return;
-
-        window.hideViewedV12Observer = new MutationObserver(function () {
+        window.hideViewedV13Observer = new MutationObserver(function () {
             updateCards();
         });
 
-        window.hideViewedV12Observer.observe(document.body, {
+        window.hideViewedV13Observer.observe(document.body, {
             childList: true,
             subtree: true
         });
     }
 
-    // Фильтрация ответов
     function hookRequests() {
         Lampa.Listener.follow('request_secuses', function (event) {
             try {
                 if (!event || !event.data) return;
-
-                var url = String(
-                    event.params && event.params.url || ''
-                );
-
+                var url = String(event.params && event.params.url || '');
                 if (/\/search(?:\/|\?|$)/i.test(url)) return;
-
                 filterResponse(event.data, getViewedIds(), 0);
             } catch (e) {
                 console.warn(TAG, e);
@@ -273,15 +233,9 @@
     }
 
     function start() {
-        if (
-            !window.Lampa ||
-            !Lampa.Listener ||
-            !Lampa.Favorite
-        ) return;
-
+        if (!window.Lampa || !Lampa.Listener || !Lampa.Favorite) return;
         hookRequests();
         observeCards();
-
         console.log(TAG, 'Plugin active');
     }
 
