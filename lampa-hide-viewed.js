@@ -2,12 +2,12 @@
 (function () {
     'use strict';
 
-    if (window.hideViewedV20) return;
-    window.hideViewedV20 = true;
+    if (window.hideViewedV21) return;
+    window.hideViewedV21 = true;
 
-    var TAG = '[HideViewed V20]';
-    var CARD_CLASS = 'hide-viewed-v20';
-    var STYLE_ID = 'hide-viewed-v20-css';
+    var TAG = '[HideViewed V21]';
+    var CARD_CLASS = 'hide-viewed-v21';
+    var STYLE_ID = 'hide-viewed-v21-css';
 
     function getViewedIds() {
         var ids = Object.create(null);
@@ -92,7 +92,7 @@
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .hv20-symbol {
+            .${CARD_CLASS} .hv21-symbol {
                 position: absolute;
                 z-index: 7;
                 left: 50%;
@@ -114,7 +114,7 @@
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .hv20-status {
+            .${CARD_CLASS} .hv21-status {
                 position: absolute;
                 z-index: 8;
                 left: 50%;
@@ -149,10 +149,10 @@
 
     function createOverlay(card) {
         var view = card.querySelector('.card__view');
-        if (!view || view.querySelector('.hv20-symbol')) return;
+        if (!view || view.querySelector('.hv21-symbol')) return;
 
         var symbol = document.createElement('div');
-        symbol.className = 'hv20-symbol';
+        symbol.className = 'hv21-symbol';
         symbol.textContent = '✓';
         view.appendChild(symbol);
 
@@ -173,7 +173,7 @@
             } else {
                 card.classList.remove(CARD_CLASS);
                 if (view) {
-                    var symbol = view.querySelector('.hv20-symbol');
+                    var symbol = view.querySelector('.hv21-symbol');
                     if (symbol) symbol.remove();
                 }
             }
@@ -182,16 +182,71 @@
 
     function observeCards() {
         updateCards();
-        if (window.hideViewedV20Observer) return;
+        if (window.hideViewedV21Observer) return;
 
-        window.hideViewedV20Observer = new MutationObserver(function () {
+        window.hideViewedV21Observer = new MutationObserver(function () {
             updateCards();
         });
 
-        window.hideViewedV20Observer.observe(document.body, {
+        window.hideViewedV21Observer.observe(document.body, {
             childList: true,
             subtree: true
         });
+    }
+
+    // Automatically mark movies as viewed after 90% progress is saved by Lampa.
+    // External players report their final timecode through Timeline.update on return.
+    var AUTO_MARK_KEY = 'hide_viewed_auto_marked_v1';
+    var autoMarkTimer = null;
+
+    function autoMarkMovies() {
+        var done = Lampa.Storage.get(AUTO_MARK_KEY, []) || [];
+        var changed = false;
+        var viewed = Object.create(null);
+
+        try {
+            (Lampa.Favorite.get({ type: 'viewed' }) || []).forEach(function (item) {
+                if (item && item.id != null) viewed[String(item.id)] = true;
+            });
+
+            (Lampa.Favorite.get({ type: 'history' }) || []).forEach(function (item) {
+                if (!item || item.id == null || !item.original_title) return;
+                if (item.media_type === 'tv' || item.original_name || item.first_air_date || item.number_of_seasons) return;
+
+                var id = String(item.id);
+                if (done.indexOf(id) !== -1) return;
+
+                var hash = Lampa.Utils.hash(item.original_title);
+                var progress = Lampa.Timeline.view(hash) || {};
+                if (Number(progress.percent) < 90) return;
+
+                if (!viewed[id]) Lampa.Favorite.add('viewed', item);
+                done.push(id);
+                changed = true;
+            });
+        } catch (e) {
+            console.warn(TAG, 'Auto mark failed', e);
+        }
+
+        if (changed) Lampa.Storage.set(AUTO_MARK_KEY, done.slice(-2000));
+    }
+
+    function scheduleAutoMark() {
+        if (autoMarkTimer) return;
+        autoMarkTimer = setTimeout(function () {
+            autoMarkTimer = null;
+            autoMarkMovies();
+        }, 3000);
+    }
+
+    function hookAutoViewed() {
+        scheduleAutoMark();
+        if (Lampa.Timeline && Lampa.Timeline.listener) {
+            Lampa.Timeline.listener.follow('update', function (event) {
+                var road = event && event.data && event.data.road;
+                if (road && Number(road.percent) >= 90) scheduleAutoMark();
+            });
+        }
     }
 
     function hookRequests() {
@@ -210,6 +265,7 @@
     function start() {
         if (!window.Lampa || !Lampa.Listener || !Lampa.Favorite) return;
         hookRequests();
+        hookAutoViewed();
         observeCards();
         console.log(TAG, 'Plugin active');
     }
