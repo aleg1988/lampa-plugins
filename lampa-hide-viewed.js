@@ -2,12 +2,12 @@
 (function () {
     'use strict';
 
-    if (window.hideViewedV17) return;
-    window.hideViewedV17 = true;
+    if (window.hideViewedV18) return;
+    window.hideViewedV18 = true;
 
-    var TAG = '[HideViewed V17]';
-    var CARD_CLASS = 'hide-viewed-v17';
-    var STYLE_ID = 'hide-viewed-v17-css';
+    var TAG = '[HideViewed V18]';
+    var CARD_CLASS = 'hide-viewed-v18';
+    var STYLE_ID = 'hide-viewed-v18-css';
 
     function getViewedIds() {
         var ids = Object.create(null);
@@ -92,11 +92,11 @@
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .hv17-symbol {
+            .${CARD_CLASS} .hv18-symbol {
                 position: absolute;
                 z-index: 7;
                 left: 50%;
-                top: 50%;
+                top: calc(50% - 20px);
                 transform: translate(-50%, -50%);
                 width: 48px;
                 height: 48px;
@@ -114,12 +114,14 @@
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .hv17-status {
+            .${CARD_CLASS} .hv18-status {
                 position: absolute;
                 z-index: 8;
-                left: 6px;
-                right: 6px;
-                bottom: 7px;
+                left: 50%;
+                right: auto;
+                top: calc(50% + 32px);
+                transform: translateX(-50%);
+                max-width: calc(100% - 12px);
                 box-sizing: border-box;
                 display: block;
                 padding: 7px 4px;
@@ -147,15 +149,15 @@
 
     function createOverlay(card) {
         var view = card.querySelector('.card__view');
-        if (!view || view.querySelector('.hv17-status')) return;
+        if (!view || view.querySelector('.hv18-status')) return;
 
         var symbol = document.createElement('div');
-        symbol.className = 'hv17-symbol';
+        symbol.className = 'hv18-symbol';
         symbol.textContent = '✓';
         view.appendChild(symbol);
 
         var status = document.createElement('div');
-        status.className = 'hv17-status';
+        status.className = 'hv18-status';
         status.textContent = 'ПРОСМОТРЕНО';
         view.appendChild(status);
     }
@@ -175,7 +177,7 @@
             } else {
                 card.classList.remove(CARD_CLASS);
                 if (view) {
-                    var status = view.querySelector('.hv17-status');
+                    var status = view.querySelector('.hv18-status');
                     if (status) status.remove();
                 }
             }
@@ -184,13 +186,13 @@
 
     function observeCards() {
         updateCards();
-        if (window.hideViewedV17Observer) return;
+        if (window.hideViewedV18Observer) return;
 
-        window.hideViewedV17Observer = new MutationObserver(function () {
+        window.hideViewedV18Observer = new MutationObserver(function () {
             updateCards();
         });
 
-        window.hideViewedV17Observer.observe(document.body, {
+        window.hideViewedV18Observer.observe(document.body, {
             childList: true,
             subtree: true
         });
