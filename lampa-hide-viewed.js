@@ -2,12 +2,12 @@
 (function () {
     'use strict';
 
-    if (window.hideViewedV21) return;
-    window.hideViewedV21 = true;
+    if (window.hideViewedV22) return;
+    window.hideViewedV22 = true;
 
-    var TAG = '[HideViewed V21]';
-    var CARD_CLASS = 'hide-viewed-v21';
-    var STYLE_ID = 'hide-viewed-v21-css';
+    var TAG = '[HideViewed V22]';
+    var CARD_CLASS = 'hide-viewed-v22';
+    var STYLE_ID = 'hide-viewed-v22-css';
 
     function getViewedIds() {
         var ids = Object.create(null);
@@ -92,7 +92,7 @@
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .hv21-symbol {
+            .${CARD_CLASS} .hv22-symbol {
                 position: absolute;
                 z-index: 7;
                 left: 50%;
@@ -114,7 +114,7 @@
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .hv21-status {
+            .${CARD_CLASS} .hv22-status {
                 position: absolute;
                 z-index: 8;
                 left: 50%;
@@ -149,10 +149,10 @@
 
     function createOverlay(card) {
         var view = card.querySelector('.card__view');
-        if (!view || view.querySelector('.hv21-symbol')) return;
+        if (!view || view.querySelector('.hv22-symbol')) return;
 
         var symbol = document.createElement('div');
-        symbol.className = 'hv21-symbol';
+        symbol.className = 'hv22-symbol';
         symbol.textContent = '✓';
         view.appendChild(symbol);
 
@@ -173,7 +173,7 @@
             } else {
                 card.classList.remove(CARD_CLASS);
                 if (view) {
-                    var symbol = view.querySelector('.hv21-symbol');
+                    var symbol = view.querySelector('.hv22-symbol');
                     if (symbol) symbol.remove();
                 }
             }
@@ -182,69 +182,63 @@
 
     function observeCards() {
         updateCards();
-        if (window.hideViewedV21Observer) return;
+        if (window.hideViewedV22Observer) return;
 
-        window.hideViewedV21Observer = new MutationObserver(function () {
+        window.hideViewedV22Observer = new MutationObserver(function () {
             updateCards();
         });
 
-        window.hideViewedV21Observer.observe(document.body, {
+        window.hideViewedV22Observer.observe(document.body, {
             childList: true,
             subtree: true
         });
     }
 
-    // Automatically mark movies as viewed after 90% progress is saved by Lampa.
-    // External players report their final timecode through Timeline.update on return.
-    var AUTO_MARK_KEY = 'hide_viewed_auto_marked_v1';
-    var autoMarkTimer = null;
+    // Auto-mark the active movie when Lampa receives a >=90% timeline update.
+    // This also handles external players that report their final timecode on return.
+    var activeMovie = null;
+    var markedThisPlayback = false;
 
-    function autoMarkMovies() {
-        var done = Lampa.Storage.get(AUTO_MARK_KEY, []) || [];
-        var changed = false;
-        var viewed = Object.create(null);
-
-        try {
-            (Lampa.Favorite.get({ type: 'viewed' }) || []).forEach(function (item) {
-                if (item && item.id != null) viewed[String(item.id)] = true;
-            });
-
-            (Lampa.Favorite.get({ type: 'history' }) || []).forEach(function (item) {
-                if (!item || item.id == null || !item.original_title) return;
-                if (item.media_type === 'tv' || item.original_name || item.first_air_date || item.number_of_seasons) return;
-
-                var id = String(item.id);
-                if (done.indexOf(id) !== -1) return;
-
-                var hash = Lampa.Utils.hash(item.original_title);
-                var progress = Lampa.Timeline.view(hash) || {};
-                if (Number(progress.percent) < 90) return;
-
-                if (!viewed[id]) Lampa.Favorite.add('viewed', item);
-                done.push(id);
-                changed = true;
-            });
-        } catch (e) {
-            console.warn(TAG, 'Auto mark failed', e);
-        }
-
-        if (changed) Lampa.Storage.set(AUTO_MARK_KEY, done.slice(-2000));
+    function isTvCard(card) {
+        return !!(card && (card.media_type === 'tv' || card.original_name || card.first_air_date || card.number_of_seasons));
     }
 
-    function scheduleAutoMark() {
-        if (autoMarkTimer) return;
-        autoMarkTimer = setTimeout(function () {
-            autoMarkTimer = null;
-            autoMarkMovies();
-        }, 3000);
+    function rememberPlayback(data) {
+        var card = data && (data.card || data.movie);
+        if (!card && Lampa.Activity && Lampa.Activity.active) {
+            var activity = Lampa.Activity.active() || {};
+            card = activity.card_data || activity.card || activity.movie;
+        }
+        if (card && card.id != null && !isTvCard(card)) {
+            activeMovie = card;
+            markedThisPlayback = false;
+        } else {
+            activeMovie = null;
+            markedThisPlayback = false;
+        }
     }
 
     function hookAutoViewed() {
-        scheduleAutoMark();
+        if (Lampa.Player && Lampa.Player.listener) {
+            Lampa.Player.listener.follow('start', rememberPlayback);
+            Lampa.Player.listener.follow('external', rememberPlayback);
+        }
+
         if (Lampa.Timeline && Lampa.Timeline.listener) {
             Lampa.Timeline.listener.follow('update', function (event) {
                 var road = event && event.data && event.data.road;
-                if (road && Number(road.percent) >= 90) scheduleAutoMark();
+                if (!activeMovie || markedThisPlayback || !road) return;
+                var percent = Number(road.percent);
+                if (!isFinite(percent) || percent < 90) return;
+
+                try {
+                    var status = Lampa.Favorite.check(activeMovie) || {};
+                    if (!status.viewed) Lampa.Favorite.add('viewed', activeMovie);
+                    markedThisPlayback = true;
+                    console.log(TAG, 'Automatically marked viewed at', percent + '%', activeMovie.title || activeMovie.name);
+                } catch (e) {
+                    console.warn(TAG, 'Auto mark failed', e);
+                }
             });
         }
     }
