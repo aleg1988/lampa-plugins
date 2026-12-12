@@ -2,12 +2,12 @@
 (function () {
     'use strict';
 
-    if (window.hideViewedV14) return;
-    window.hideViewedV14 = true;
+    if (window.hideViewedV15) return;
+    window.hideViewedV15 = true;
 
-    var TAG = '[HideViewed V14]';
-    var CARD_CLASS = 'hide-viewed-v14';
-    var STYLE_ID = 'hide-viewed-v14-css';
+    var TAG = '[HideViewed V15]';
+    var CARD_CLASS = 'hide-viewed-v15';
+    var STYLE_ID = 'hide-viewed-v15-css';
 
     function getViewedIds() {
         var ids = Object.create(null);
@@ -87,12 +87,12 @@
                 inset: 0;
                 z-index: 4;
                 display: block;
-                background: rgba(0, 0, 0, .64);
+                background: rgba(0, 0, 0, .72);
                 border-radius: 8px;
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .hv14-symbol {
+            .${CARD_CLASS} .hv15-symbol {
                 position: absolute;
                 z-index: 7;
                 left: 50%;
@@ -114,7 +114,7 @@
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .hv14-status {
+            .${CARD_CLASS} .hv15-status {
                 position: absolute;
                 z-index: 8;
                 left: 6px;
@@ -122,17 +122,17 @@
                 bottom: 7px;
                 box-sizing: border-box;
                 display: block;
-                padding: 5px 3px;
+                padding: 7px 4px;
                 overflow: hidden;
                 white-space: nowrap;
                 text-align: center;
                 border-radius: 4px;
-                background: rgba(0, 0, 0, .88);
-                color: #FFFFFF;
+                background: rgba(5, 35, 19, .97);
+                color: #B9FFD0;
                 font-family: Arial, sans-serif;
-                font-size: 9px;
+                font-size: 11px;
                 font-weight: 700;
-                letter-spacing: .35px;
+                letter-spacing: .55px;
                 line-height: 1.2;
                 pointer-events: none;
             }
@@ -147,15 +147,15 @@
 
     function createOverlay(card) {
         var view = card.querySelector('.card__view');
-        if (!view || view.querySelector('.hv14-status')) return;
+        if (!view || view.querySelector('.hv15-status')) return;
 
         var symbol = document.createElement('div');
-        symbol.className = 'hv14-symbol';
+        symbol.className = 'hv15-symbol';
         symbol.textContent = '✓';
         view.appendChild(symbol);
 
         var status = document.createElement('div');
-        status.className = 'hv14-status';
+        status.className = 'hv15-status';
         status.textContent = 'ПРОСМОТРЕНО';
         view.appendChild(status);
     }
@@ -175,7 +175,7 @@
             } else {
                 card.classList.remove(CARD_CLASS);
                 if (view) {
-                    var status = view.querySelector('.hv14-status');
+                    var status = view.querySelector('.hv15-status');
                     if (status) status.remove();
                 }
             }
@@ -184,13 +184,13 @@
 
     function observeCards() {
         updateCards();
-        if (window.hideViewedV14Observer) return;
+        if (window.hideViewedV15Observer) return;
 
-        window.hideViewedV14Observer = new MutationObserver(function () {
+        window.hideViewedV15Observer = new MutationObserver(function () {
             updateCards();
         });
 
-        window.hideViewedV14Observer.observe(document.body, {
+        window.hideViewedV15Observer.observe(document.body, {
             childList: true,
             subtree: true
         });
