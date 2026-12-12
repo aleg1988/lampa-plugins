@@ -2,12 +2,12 @@
 (function () {
     'use strict';
 
-    if (window.hideViewedV16) return;
-    window.hideViewedV16 = true;
+    if (window.hideViewedV17) return;
+    window.hideViewedV17 = true;
 
-    var TAG = '[HideViewed V16]';
-    var CARD_CLASS = 'hide-viewed-v16';
-    var STYLE_ID = 'hide-viewed-v16-css';
+    var TAG = '[HideViewed V17]';
+    var CARD_CLASS = 'hide-viewed-v17';
+    var STYLE_ID = 'hide-viewed-v17-css';
 
     function getViewedIds() {
         var ids = Object.create(null);
@@ -92,7 +92,7 @@
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .hv16-symbol {
+            .${CARD_CLASS} .hv17-symbol {
                 position: absolute;
                 z-index: 7;
                 left: 50%;
@@ -114,12 +114,12 @@
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .hv16-status {
+            .${CARD_CLASS} .hv17-status {
                 position: absolute;
                 z-index: 8;
                 left: 6px;
                 right: 6px;
-                top: 7px;
+                bottom: 7px;
                 box-sizing: border-box;
                 display: block;
                 padding: 7px 4px;
@@ -147,15 +147,15 @@
 
     function createOverlay(card) {
         var view = card.querySelector('.card__view');
-        if (!view || view.querySelector('.hv16-status')) return;
+        if (!view || view.querySelector('.hv17-status')) return;
 
         var symbol = document.createElement('div');
-        symbol.className = 'hv16-symbol';
+        symbol.className = 'hv17-symbol';
         symbol.textContent = '✓';
         view.appendChild(symbol);
 
         var status = document.createElement('div');
-        status.className = 'hv16-status';
+        status.className = 'hv17-status';
         status.textContent = 'ПРОСМОТРЕНО';
         view.appendChild(status);
     }
@@ -175,7 +175,7 @@
             } else {
                 card.classList.remove(CARD_CLASS);
                 if (view) {
-                    var status = view.querySelector('.hv16-status');
+                    var status = view.querySelector('.hv17-status');
                     if (status) status.remove();
                 }
             }
@@ -184,13 +184,13 @@
 
     function observeCards() {
         updateCards();
-        if (window.hideViewedV16Observer) return;
+        if (window.hideViewedV17Observer) return;
 
-        window.hideViewedV16Observer = new MutationObserver(function () {
+        window.hideViewedV17Observer = new MutationObserver(function () {
             updateCards();
         });
 
-        window.hideViewedV16Observer.observe(document.body, {
+        window.hideViewedV17Observer.observe(document.body, {
             childList: true,
             subtree: true
         });
