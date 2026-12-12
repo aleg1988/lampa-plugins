@@ -2,12 +2,12 @@
 (function () {
     'use strict';
 
-    if (window.hideViewedV15) return;
-    window.hideViewedV15 = true;
+    if (window.hideViewedV16) return;
+    window.hideViewedV16 = true;
 
-    var TAG = '[HideViewed V15]';
-    var CARD_CLASS = 'hide-viewed-v15';
-    var STYLE_ID = 'hide-viewed-v15-css';
+    var TAG = '[HideViewed V16]';
+    var CARD_CLASS = 'hide-viewed-v16';
+    var STYLE_ID = 'hide-viewed-v16-css';
 
     function getViewedIds() {
         var ids = Object.create(null);
@@ -87,12 +87,12 @@
                 inset: 0;
                 z-index: 4;
                 display: block;
-                background: rgba(0, 0, 0, .72);
+                background: rgba(0, 0, 0, .58);
                 border-radius: 8px;
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .hv15-symbol {
+            .${CARD_CLASS} .hv16-symbol {
                 position: absolute;
                 z-index: 7;
                 left: 50%;
@@ -104,22 +104,22 @@
                 align-items: center;
                 justify-content: center;
                 border-radius: 50%;
-                background: rgba(8, 35, 20, .92);
+                background: rgba(8, 35, 20, .58);
                 color: #8BE5AC;
                 font-family: Arial, sans-serif;
                 font-size: 32px;
                 font-weight: 900;
                 line-height: 1;
-                box-shadow: 0 2px 12px rgba(0, 0, 0, .55);
+                box-shadow: 0 2px 12px rgba(0, 0, 0, .25);
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .hv15-status {
+            .${CARD_CLASS} .hv16-status {
                 position: absolute;
                 z-index: 8;
                 left: 6px;
                 right: 6px;
-                bottom: 7px;
+                top: 7px;
                 box-sizing: border-box;
                 display: block;
                 padding: 7px 4px;
@@ -127,8 +127,8 @@
                 white-space: nowrap;
                 text-align: center;
                 border-radius: 4px;
-                background: rgba(5, 35, 19, .97);
-                color: #B9FFD0;
+                background: rgba(5, 35, 19, .58);
+                color: rgba(185, 255, 208, .78);
                 font-family: Arial, sans-serif;
                 font-size: 11px;
                 font-weight: 700;
@@ -147,15 +147,15 @@
 
     function createOverlay(card) {
         var view = card.querySelector('.card__view');
-        if (!view || view.querySelector('.hv15-status')) return;
+        if (!view || view.querySelector('.hv16-status')) return;
 
         var symbol = document.createElement('div');
-        symbol.className = 'hv15-symbol';
+        symbol.className = 'hv16-symbol';
         symbol.textContent = '✓';
         view.appendChild(symbol);
 
         var status = document.createElement('div');
-        status.className = 'hv15-status';
+        status.className = 'hv16-status';
         status.textContent = 'ПРОСМОТРЕНО';
         view.appendChild(status);
     }
@@ -175,7 +175,7 @@
             } else {
                 card.classList.remove(CARD_CLASS);
                 if (view) {
-                    var status = view.querySelector('.hv15-status');
+                    var status = view.querySelector('.hv16-status');
                     if (status) status.remove();
                 }
             }
@@ -184,13 +184,13 @@
 
     function observeCards() {
         updateCards();
-        if (window.hideViewedV15Observer) return;
+        if (window.hideViewedV16Observer) return;
 
-        window.hideViewedV15Observer = new MutationObserver(function () {
+        window.hideViewedV16Observer = new MutationObserver(function () {
             updateCards();
         });
 
-        window.hideViewedV15Observer.observe(document.body, {
+        window.hideViewedV16Observer.observe(document.body, {
             childList: true,
             subtree: true
         });
