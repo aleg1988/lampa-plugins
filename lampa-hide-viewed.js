@@ -2,12 +2,12 @@
 (function () {
     'use strict';
 
-    if (window.hideViewedV18) return;
-    window.hideViewedV18 = true;
+    if (window.hideViewedV19) return;
+    window.hideViewedV19 = true;
 
-    var TAG = '[HideViewed V18]';
-    var CARD_CLASS = 'hide-viewed-v18';
-    var STYLE_ID = 'hide-viewed-v18-css';
+    var TAG = '[HideViewed V19]';
+    var CARD_CLASS = 'hide-viewed-v19';
+    var STYLE_ID = 'hide-viewed-v19-css';
 
     function getViewedIds() {
         var ids = Object.create(null);
@@ -87,12 +87,12 @@
                 inset: 0;
                 z-index: 4;
                 display: block;
-                background: rgba(0, 0, 0, .58);
+                background: rgba(0, 0, 0, .82);
                 border-radius: 8px;
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .hv18-symbol {
+            .${CARD_CLASS} .hv19-symbol {
                 position: absolute;
                 z-index: 7;
                 left: 50%;
@@ -114,7 +114,7 @@
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .hv18-status {
+            .${CARD_CLASS} .hv19-status {
                 position: absolute;
                 z-index: 8;
                 left: 50%;
@@ -149,17 +149,13 @@
 
     function createOverlay(card) {
         var view = card.querySelector('.card__view');
-        if (!view || view.querySelector('.hv18-status')) return;
+        if (!view || view.querySelector('.hv19-symbol')) return;
 
         var symbol = document.createElement('div');
-        symbol.className = 'hv18-symbol';
+        symbol.className = 'hv19-symbol';
         symbol.textContent = '✓';
         view.appendChild(symbol);
 
-        var status = document.createElement('div');
-        status.className = 'hv18-status';
-        status.textContent = 'ПРОСМОТРЕНО';
-        view.appendChild(status);
     }
 
     function updateCards() {
@@ -177,8 +173,8 @@
             } else {
                 card.classList.remove(CARD_CLASS);
                 if (view) {
-                    var status = view.querySelector('.hv18-status');
-                    if (status) status.remove();
+                    var symbol = view.querySelector('.hv19-symbol');
+                    if (symbol) symbol.remove();
                 }
             }
         });
@@ -186,13 +182,13 @@
 
     function observeCards() {
         updateCards();
-        if (window.hideViewedV18Observer) return;
+        if (window.hideViewedV19Observer) return;
 
-        window.hideViewedV18Observer = new MutationObserver(function () {
+        window.hideViewedV19Observer = new MutationObserver(function () {
             updateCards();
         });
 
-        window.hideViewedV18Observer.observe(document.body, {
+        window.hideViewedV19Observer.observe(document.body, {
             childList: true,
             subtree: true
         });
