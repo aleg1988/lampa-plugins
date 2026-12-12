@@ -2,12 +2,12 @@
 (function () {
     'use strict';
 
-    if (window.hideViewedV13) return;
-    window.hideViewedV13 = true;
+    if (window.hideViewedV14) return;
+    window.hideViewedV14 = true;
 
-    var TAG = '[HideViewed V13]';
-    var CARD_CLASS = 'hide-viewed-v13';
-    var STYLE_ID = 'hide-viewed-v13-css';
+    var TAG = '[HideViewed V14]';
+    var CARD_CLASS = 'hide-viewed-v14';
+    var STYLE_ID = 'hide-viewed-v14-css';
 
     function getViewedIds() {
         var ids = Object.create(null);
@@ -87,72 +87,54 @@
                 inset: 0;
                 z-index: 4;
                 display: block;
-                background: rgba(0, 0, 0, .42);
+                background: rgba(0, 0, 0, .64);
                 border-radius: 8px;
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .card__view::after {
-                content: '';
-                position: absolute;
-                inset: 3px;
-                z-index: 6;
-                display: block;
-                box-sizing: border-box;
-                border: 2px solid rgba(111, 220, 157, .92);
-                border-radius: 6px;
-                pointer-events: none;
-            }
-
-            .${CARD_CLASS} .hv13-status {
+            .${CARD_CLASS} .hv14-symbol {
                 position: absolute;
                 z-index: 7;
-                left: 7px;
-                right: 7px;
-                bottom: 8px;
-                width: auto;
-                max-width: none;
-                min-width: 0;
-                box-sizing: border-box;
+                left: 50%;
+                top: 50%;
+                transform: translate(-50%, -50%);
+                width: 48px;
+                height: 48px;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                gap: 4px;
-                padding: 5px 4px;
-                overflow: hidden;
-                white-space: nowrap;
-                border-radius: 6px;
-                background: rgba(10, 27, 19, .96);
-                border: 1px solid rgba(132, 225, 169, .78);
-                color: #D0F5DE;
+                border-radius: 50%;
+                background: rgba(8, 35, 20, .92);
+                color: #8BE5AC;
                 font-family: Arial, sans-serif;
-                font-size: 9px;
-                font-weight: 700;
-                letter-spacing: .2px;
-                line-height: 1.15;
-                box-shadow: none;
+                font-size: 32px;
+                font-weight: 900;
+                line-height: 1;
+                box-shadow: 0 2px 12px rgba(0, 0, 0, .55);
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .hv13-status-check {
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                width: 13px;
-                height: 13px;
-                flex: 0 0 13px;
-                border-radius: 50%;
-                background: #73D99D;
-                color: #10271A;
-                font-size: 10px;
-                font-weight: 900;
-                line-height: 13px;
-            }
-
-            .${CARD_CLASS} .hv13-status-label {
-                min-width: 0;
+            .${CARD_CLASS} .hv14-status {
+                position: absolute;
+                z-index: 8;
+                left: 6px;
+                right: 6px;
+                bottom: 7px;
+                box-sizing: border-box;
+                display: block;
+                padding: 5px 3px;
                 overflow: hidden;
-                text-overflow: ellipsis;
+                white-space: nowrap;
+                text-align: center;
+                border-radius: 4px;
+                background: rgba(0, 0, 0, .88);
+                color: #FFFFFF;
+                font-family: Arial, sans-serif;
+                font-size: 9px;
+                font-weight: 700;
+                letter-spacing: .35px;
+                line-height: 1.2;
+                pointer-events: none;
             }
 
             .hide-viewed-v11 .hv11-frame,
@@ -165,21 +147,16 @@
 
     function createOverlay(card) {
         var view = card.querySelector('.card__view');
-        if (!view || view.querySelector('.hv13-status')) return;
+        if (!view || view.querySelector('.hv14-status')) return;
+
+        var symbol = document.createElement('div');
+        symbol.className = 'hv14-symbol';
+        symbol.textContent = '✓';
+        view.appendChild(symbol);
 
         var status = document.createElement('div');
-        status.className = 'hv13-status';
-
-        var check = document.createElement('span');
-        check.className = 'hv13-status-check';
-        check.textContent = '✓';
-
-        var label = document.createElement('span');
-        label.className = 'hv13-status-label';
-        label.textContent = 'ПРОСМОТРЕНО';
-
-        status.appendChild(check);
-        status.appendChild(label);
+        status.className = 'hv14-status';
+        status.textContent = 'ПРОСМОТРЕНО';
         view.appendChild(status);
     }
 
@@ -198,7 +175,7 @@
             } else {
                 card.classList.remove(CARD_CLASS);
                 if (view) {
-                    var status = view.querySelector('.hv13-status');
+                    var status = view.querySelector('.hv14-status');
                     if (status) status.remove();
                 }
             }
@@ -207,13 +184,13 @@
 
     function observeCards() {
         updateCards();
-        if (window.hideViewedV13Observer) return;
+        if (window.hideViewedV14Observer) return;
 
-        window.hideViewedV13Observer = new MutationObserver(function () {
+        window.hideViewedV14Observer = new MutationObserver(function () {
             updateCards();
         });
 
-        window.hideViewedV13Observer.observe(document.body, {
+        window.hideViewedV14Observer.observe(document.body, {
             childList: true,
             subtree: true
         });
