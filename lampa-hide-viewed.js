@@ -262,13 +262,13 @@
         if (!document.body) return;
         var headings = Array.prototype.slice.call(document.querySelectorAll('h1,h2,h3,h4,.title,.category-title,.items-line__title,.scroll__title'));
         headings.forEach(function (heading) {
-            var title = String(heading.textContent || '').replace(/\\s+/g, ' ').trim().toLowerCase();
+            var title = String(heading.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
             if (title.indexOf('глобальные стриминги') === -1) return;
 
             var section = heading;
             for (var level = 0; level < 6 && section; level++, section = section.parentElement) {
                 var badges = Array.prototype.slice.call(section.querySelectorAll('*')).filter(function (node) {
-                    if (!node.children.length && /tm\\s*db/i.test(node.textContent || '')) return true;
+                    if (!node.children.length && /tm\s*db/i.test(node.textContent || '')) return true;
                     return false;
                 });
                 if (badges.length >= 2) {
@@ -276,7 +276,7 @@
                         var badge = node;
                         for (var i = 0; i < 3 && badge.parentElement && badge.parentElement !== section; i++) {
                             var parentText = String(badge.parentElement.textContent || '').trim();
-                            if (/^0(?:[.,]0)?\\s*tm\\s*db$/i.test(parentText)) {
+                            if (/^0(?:[.,]0)?\s*tm\s*db$/i.test(parentText)) {
                                 badge = badge.parentElement;
                                 break;
                             }
