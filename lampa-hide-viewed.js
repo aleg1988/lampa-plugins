@@ -263,7 +263,7 @@
     function hideZeroTmdbBadges() {
         document.querySelectorAll('.card__vote, .rate--tmdb').forEach(function (badge) {
             var value = String(badge.textContent || '')
-                .replace(/\\s+/g, '')
+                .replace(/\s+/g, '')
                 .replace(/TMDB/i, 'TMDB')
                 .trim();
             if (/^0(?:[.,]0)?TMDB$/i.test(value)) {
