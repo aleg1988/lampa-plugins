@@ -2,12 +2,12 @@
 (function () {
     'use strict';
 
-    if (window.hideViewedV22) return;
-    window.hideViewedV22 = true;
+    if (window.hideViewedV23) return;
+    window.hideViewedV23 = true;
 
-    var TAG = '[HideViewed V22]';
-    var CARD_CLASS = 'hide-viewed-v22';
-    var STYLE_ID = 'hide-viewed-v22-css';
+    var TAG = '[HideViewed V23]';
+    var CARD_CLASS = 'hide-viewed-v23';
+    var STYLE_ID = 'hide-viewed-v23-css';
 
     function getViewedIds() {
         var ids = Object.create(null);
@@ -92,7 +92,7 @@
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .hv22-symbol {
+            .${CARD_CLASS} .hv23-symbol {
                 position: absolute;
                 z-index: 7;
                 left: 50%;
@@ -114,7 +114,7 @@
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .hv22-status {
+            .${CARD_CLASS} .hv23-status {
                 position: absolute;
                 z-index: 8;
                 left: 50%;
@@ -149,10 +149,10 @@
 
     function createOverlay(card) {
         var view = card.querySelector('.card__view');
-        if (!view || view.querySelector('.hv22-symbol')) return;
+        if (!view || view.querySelector('.hv23-symbol')) return;
 
         var symbol = document.createElement('div');
-        symbol.className = 'hv22-symbol';
+        symbol.className = 'hv23-symbol';
         symbol.textContent = '✓';
         view.appendChild(symbol);
 
@@ -173,7 +173,7 @@
             } else {
                 card.classList.remove(CARD_CLASS);
                 if (view) {
-                    var symbol = view.querySelector('.hv22-symbol');
+                    var symbol = view.querySelector('.hv23-symbol');
                     if (symbol) symbol.remove();
                 }
             }
@@ -182,22 +182,43 @@
 
     function observeCards() {
         updateCards();
-        if (window.hideViewedV22Observer) return;
+        if (window.hideViewedV23Observer) return;
 
-        window.hideViewedV22Observer = new MutationObserver(function () {
+        window.hideViewedV23Observer = new MutationObserver(function () {
             updateCards();
         });
 
-        window.hideViewedV22Observer.observe(document.body, {
+        window.hideViewedV23Observer.observe(document.body, {
             childList: true,
             subtree: true
         });
     }
 
-    // Auto-mark the active movie when Lampa receives a >=90% timeline update.
-    // This also handles external players that report their final timecode on return.
+    // Temporary diagnostics for external playback (Vimu).
+    // The existing >=90% auto-mark rule is intentionally unchanged.
     var activeMovie = null;
     var markedThisPlayback = false;
+    var lastTimelineLog = 0;
+    var lastLoggedPercent = null;
+
+    window.hideViewedV23Debug = window.hideViewedV23Debug || { events: [] };
+
+    function debugLog(type, details) {
+        var entry = { time: new Date().toISOString(), type: type, details: details || {} };
+        var events = window.hideViewedV23Debug.events;
+        events.push(entry);
+        if (events.length > 100) events.shift();
+        console.log(TAG, '[DEBUG]', entry);
+    }
+
+    function cardInfo(card) {
+        if (!card) return null;
+        return {
+            id: card.id == null ? null : card.id,
+            title: card.title || card.name || null,
+            media_type: card.media_type || null
+        };
+    }
 
     function isTvCard(card) {
         return !!(card && (card.media_type === 'tv' || card.original_name || card.first_air_date || card.number_of_seasons));
@@ -209,6 +230,11 @@
             var activity = Lampa.Activity.active() || {};
             card = activity.card_data || activity.card || activity.movie;
         }
+        debugLog('player event', {
+            payload_keys: data && typeof data === 'object' ? Object.keys(data) : [],
+            card: cardInfo(card)
+        });
+        lastLoggedPercent = null;
         if (card && card.id != null && !isTvCard(card)) {
             activeMovie = card;
             markedThisPlayback = false;
@@ -227,6 +253,24 @@
         if (Lampa.Timeline && Lampa.Timeline.listener) {
             Lampa.Timeline.listener.follow('update', function (event) {
                 var road = event && event.data && event.data.road;
+                if (road) {
+                    var percent = Number(road.percent);
+                    var now = Date.now();
+                    if (now - lastTimelineLog >= 3000 || (isFinite(percent) && percent !== lastLoggedPercent)) {
+                        lastTimelineLog = now;
+                        lastLoggedPercent = isFinite(percent) ? percent : null;
+                        debugLog('timeline update', {
+                            percent: road.percent == null ? null : road.percent,
+                            position: road.position == null ? null : road.position,
+                            duration: road.duration == null ? null : road.duration,
+                            time: road.time == null ? null : road.time,
+                            road_keys: Object.keys(road),
+                            event_data_keys: event && event.data ? Object.keys(event.data) : [],
+                            active_movie: cardInfo(activeMovie)
+                        });
+                    }
+                }
+
                 if (!activeMovie || markedThisPlayback || !road) return;
                 var percent = Number(road.percent);
                 if (!isFinite(percent) || percent < 90) return;
