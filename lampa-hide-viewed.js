@@ -2,12 +2,12 @@
 (function () {
     'use strict';
 
-    if (window.hideViewedV27) return;
-    window.hideViewedV27 = true;
+    if (window.hideViewedV28) return;
+    window.hideViewedV28 = true;
 
-    var TAG = '[HideViewed V27]';
-    var CARD_CLASS = 'hide-viewed-v27';
-    var STYLE_ID = 'hide-viewed-v27-css';
+    var TAG = '[HideViewed V28]';
+    var CARD_CLASS = 'hide-viewed-v28';
+    var STYLE_ID = 'hide-viewed-v28-css';
 
     function getViewedIds() {
         var ids = Object.create(null);
@@ -92,7 +92,7 @@
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .hv27-symbol {
+            .${CARD_CLASS} .hv28-symbol {
                 position: absolute;
                 z-index: 7;
                 left: 50%;
@@ -114,7 +114,7 @@
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .hv27-status {
+            .${CARD_CLASS} .hv28-status {
                 position: absolute;
                 z-index: 8;
                 left: 50%;
@@ -149,10 +149,10 @@
 
     function createOverlay(card) {
         var view = card.querySelector('.card__view');
-        if (!view || view.querySelector('.hv27-symbol')) return;
+        if (!view || view.querySelector('.hv28-symbol')) return;
 
         var symbol = document.createElement('div');
-        symbol.className = 'hv27-symbol';
+        symbol.className = 'hv28-symbol';
         symbol.textContent = '✓';
         view.appendChild(symbol);
 
@@ -173,7 +173,7 @@
             } else {
                 card.classList.remove(CARD_CLASS);
                 if (view) {
-                    var symbol = view.querySelector('.hv27-symbol');
+                    var symbol = view.querySelector('.hv28-symbol');
                     if (symbol) symbol.remove();
                 }
             }
@@ -182,13 +182,13 @@
 
     function observeCards() {
         updateCards();
-        if (window.hideViewedV27Observer) return;
+        if (window.hideViewedV28Observer) return;
 
-        window.hideViewedV27Observer = new MutationObserver(function () {
+        window.hideViewedV28Observer = new MutationObserver(function () {
             updateCards();
         });
 
-        window.hideViewedV27Observer.observe(document.body, {
+        window.hideViewedV28Observer.observe(document.body, {
             childList: true,
             subtree: true
         });
@@ -259,13 +259,18 @@
 
     // Remove only TMDB badges whose displayed score is exactly zero.
     // Hide only exact zero-valued TMDB badges; preserve every non-zero rating.
+    // Hide zero TMDB labels on every Lampa tile, including category and streaming tiles.
     function hideZeroTmdbBadges() {
-        document.querySelectorAll('.rate--tmdb').forEach(function (badge) {
-            var value = String(badge.textContent || '').replace(/\s+/g, ' ').trim();
-            if (/^0(?:[.,]0)?\s*TMDB$/i.test(value)) {
+        document.querySelectorAll('.card__vote, .rate--tmdb').forEach(function (badge) {
+            var value = String(badge.textContent || '')
+                .replace(/\\s+/g, '')
+                .replace(/TMDB/i, 'TMDB')
+                .trim();
+            if (/^0(?:[.,]0)?TMDB$/i.test(value)) {
                 badge.style.setProperty('display', 'none', 'important');
-            } else {
+            } else if (badge.dataset && badge.dataset.hideZeroTmdb === '1') {
                 badge.style.removeProperty('display');
+                delete badge.dataset.hideZeroTmdb;
             }
         });
     }
@@ -276,9 +281,9 @@
         hookAutoViewed();
         observeCards();
         hideZeroTmdbBadges();
-        if (!window.hideViewedV27RatingObserver) {
-            window.hideViewedV27RatingObserver = new MutationObserver(hideZeroTmdbBadges);
-            window.hideViewedV27RatingObserver.observe(document.body, {
+        if (!window.hideViewedV28RatingObserver) {
+            window.hideViewedV28RatingObserver = new MutationObserver(hideZeroTmdbBadges);
+            window.hideViewedV28RatingObserver.observe(document.body, {
                 childList: true,
                 subtree: true,
                 characterData: true
