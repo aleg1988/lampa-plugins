@@ -2,12 +2,12 @@
 (function () {
     'use strict';
 
-    if (window.hideViewedV26) return;
-    window.hideViewedV26 = true;
+    if (window.hideViewedV27) return;
+    window.hideViewedV27 = true;
 
-    var TAG = '[HideViewed V26]';
-    var CARD_CLASS = 'hide-viewed-v26';
-    var STYLE_ID = 'hide-viewed-v26-css';
+    var TAG = '[HideViewed V27]';
+    var CARD_CLASS = 'hide-viewed-v27';
+    var STYLE_ID = 'hide-viewed-v27-css';
 
     function getViewedIds() {
         var ids = Object.create(null);
@@ -92,7 +92,7 @@
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .hv26-symbol {
+            .${CARD_CLASS} .hv27-symbol {
                 position: absolute;
                 z-index: 7;
                 left: 50%;
@@ -114,7 +114,7 @@
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .hv26-status {
+            .${CARD_CLASS} .hv27-status {
                 position: absolute;
                 z-index: 8;
                 left: 50%;
@@ -149,10 +149,10 @@
 
     function createOverlay(card) {
         var view = card.querySelector('.card__view');
-        if (!view || view.querySelector('.hv26-symbol')) return;
+        if (!view || view.querySelector('.hv27-symbol')) return;
 
         var symbol = document.createElement('div');
-        symbol.className = 'hv26-symbol';
+        symbol.className = 'hv27-symbol';
         symbol.textContent = '✓';
         view.appendChild(symbol);
 
@@ -173,7 +173,7 @@
             } else {
                 card.classList.remove(CARD_CLASS);
                 if (view) {
-                    var symbol = view.querySelector('.hv26-symbol');
+                    var symbol = view.querySelector('.hv27-symbol');
                     if (symbol) symbol.remove();
                 }
             }
@@ -182,13 +182,13 @@
 
     function observeCards() {
         updateCards();
-        if (window.hideViewedV26Observer) return;
+        if (window.hideViewedV27Observer) return;
 
-        window.hideViewedV26Observer = new MutationObserver(function () {
+        window.hideViewedV27Observer = new MutationObserver(function () {
             updateCards();
         });
 
-        window.hideViewedV26Observer.observe(document.body, {
+        window.hideViewedV27Observer.observe(document.body, {
             childList: true,
             subtree: true
         });
@@ -260,7 +260,7 @@
     // Remove only TMDB badges whose displayed score is exactly zero.
     // Hide only exact zero-valued TMDB badges; preserve every non-zero rating.
     function hideZeroTmdbBadges() {
-        document.querySelectorAll('.card__vote.rate--tmdb').forEach(function (badge) {
+        document.querySelectorAll('.rate--tmdb').forEach(function (badge) {
             var value = String(badge.textContent || '').replace(/\s+/g, ' ').trim();
             if (/^0(?:[.,]0)?\s*TMDB$/i.test(value)) {
                 badge.style.setProperty('display', 'none', 'important');
@@ -276,9 +276,9 @@
         hookAutoViewed();
         observeCards();
         hideZeroTmdbBadges();
-        if (!window.hideViewedV26RatingObserver) {
-            window.hideViewedV26RatingObserver = new MutationObserver(hideZeroTmdbBadges);
-            window.hideViewedV26RatingObserver.observe(document.body, {
+        if (!window.hideViewedV27RatingObserver) {
+            window.hideViewedV27RatingObserver = new MutationObserver(hideZeroTmdbBadges);
+            window.hideViewedV27RatingObserver.observe(document.body, {
                 childList: true,
                 subtree: true,
                 characterData: true
