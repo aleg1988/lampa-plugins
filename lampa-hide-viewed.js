@@ -69,12 +69,6 @@
         var css = document.createElement('style');
         css.id = STYLE_ID;
         css.textContent = `
-            /* Hide only empty TMDB zero badges; preserve all other ratings. */
-            .card__vote.rate--tmdb:has(.source--name:empty),
-            .card__vote.rate--tmdb:has(.source--name:not(:empty)) {
-                display: none !important;
-            }
-
             .${CARD_CLASS} .card__marker--viewed {
                 display: none !important;
             }
@@ -295,12 +289,25 @@
         });
     }
 
+    // Remove only TMDB badges whose displayed score is exactly zero.
+    function hideZeroTmdbBadges() {
+        document.querySelectorAll('.card__vote.rate--tmdb').forEach(function (badge) {
+            var value = String(badge.textContent || '').replace(/\\s+/g, ' ').trim();
+            if (/^0(?:[.,]0)?\\s*TMDB$/i.test(value)) {
+                badge.style.setProperty('display', 'none', 'important');
+            } else {
+                badge.style.removeProperty('display');
+            }
+        });
+    }
+
     function start() {
         if (!window.Lampa || !Lampa.Listener || !Lampa.Favorite) return;
         hookRequests();
         hookAutoViewed();
         observeCards();
-        hideStreamingTmdbBadges();
+        hideZeroTmdbBadges();
+        if (!window.hideViewedV25RatingObserver) {\n            window.hideViewedV25RatingObserver = new MutationObserver(hideZeroTmdbBadges);\n            window.hideViewedV25RatingObserver.observe(document.body, { childList: true, subtree: true, characterData: true });\n        }\n        hideStreamingTmdbBadges();
         if (!window.hideViewedV25BadgeObserver) {
             window.hideViewedV25BadgeObserver = new MutationObserver(hideStreamingTmdbBadges);
             window.hideViewedV25BadgeObserver.observe(document.body, { childList: true, subtree: true });
