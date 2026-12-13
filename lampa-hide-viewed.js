@@ -2,12 +2,12 @@
 (function () {
     'use strict';
 
-    if (window.hideViewedV24) return;
-    window.hideViewedV24 = true;
+    if (window.hideViewedV25) return;
+    window.hideViewedV25 = true;
 
-    var TAG = '[HideViewed V24]';
-    var CARD_CLASS = 'hide-viewed-v24';
-    var STYLE_ID = 'hide-viewed-v24-css';
+    var TAG = '[HideViewed V25]';
+    var CARD_CLASS = 'hide-viewed-v25';
+    var STYLE_ID = 'hide-viewed-v25-css';
 
     function getViewedIds() {
         var ids = Object.create(null);
@@ -69,9 +69,9 @@
         var css = document.createElement('style');
         css.id = STYLE_ID;
         css.textContent = `
-            /* Hide rating badges added by the rating-source plugin throughout Lampa. */
-            .card__vote,
-            .card__vote .source--name {
+            /* Hide only empty TMDB zero badges; preserve all other ratings. */
+            .card__vote.rate--tmdb:has(.source--name:empty),
+            .card__vote.rate--tmdb:has(.source--name:not(:empty)) {
                 display: none !important;
             }
 
@@ -98,7 +98,7 @@
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .hv24-symbol {
+            .${CARD_CLASS} .hv25-symbol {
                 position: absolute;
                 z-index: 7;
                 left: 50%;
@@ -120,7 +120,7 @@
                 pointer-events: none;
             }
 
-            .${CARD_CLASS} .hv24-status {
+            .${CARD_CLASS} .hv25-status {
                 position: absolute;
                 z-index: 8;
                 left: 50%;
@@ -155,10 +155,10 @@
 
     function createOverlay(card) {
         var view = card.querySelector('.card__view');
-        if (!view || view.querySelector('.hv24-symbol')) return;
+        if (!view || view.querySelector('.hv25-symbol')) return;
 
         var symbol = document.createElement('div');
-        symbol.className = 'hv24-symbol';
+        symbol.className = 'hv25-symbol';
         symbol.textContent = '✓';
         view.appendChild(symbol);
 
@@ -179,7 +179,7 @@
             } else {
                 card.classList.remove(CARD_CLASS);
                 if (view) {
-                    var symbol = view.querySelector('.hv24-symbol');
+                    var symbol = view.querySelector('.hv25-symbol');
                     if (symbol) symbol.remove();
                 }
             }
@@ -188,13 +188,13 @@
 
     function observeCards() {
         updateCards();
-        if (window.hideViewedV24Observer) return;
+        if (window.hideViewedV25Observer) return;
 
-        window.hideViewedV24Observer = new MutationObserver(function () {
+        window.hideViewedV25Observer = new MutationObserver(function () {
             updateCards();
         });
 
-        window.hideViewedV24Observer.observe(document.body, {
+        window.hideViewedV25Observer.observe(document.body, {
             childList: true,
             subtree: true
         });
@@ -301,9 +301,9 @@
         hookAutoViewed();
         observeCards();
         hideStreamingTmdbBadges();
-        if (!window.hideViewedV24BadgeObserver) {
-            window.hideViewedV24BadgeObserver = new MutationObserver(hideStreamingTmdbBadges);
-            window.hideViewedV24BadgeObserver.observe(document.body, { childList: true, subtree: true });
+        if (!window.hideViewedV25BadgeObserver) {
+            window.hideViewedV25BadgeObserver = new MutationObserver(hideStreamingTmdbBadges);
+            window.hideViewedV25BadgeObserver.observe(document.body, { childList: true, subtree: true });
         }
         console.log(TAG, 'Plugin active');
     }
