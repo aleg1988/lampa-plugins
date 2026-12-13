@@ -295,7 +295,11 @@
         hookAutoViewed();
         observeCards();
         hideStreamingTmdbBadges();
-        if (!window.hideViewedV23BadgeObserver) {\n            window.hideViewedV23BadgeObserver = new MutationObserver(hideStreamingTmdbBadges);\n            window.hideViewedV23BadgeObserver.observe(document.body, { childList: true, subtree: true });\n        }\n        console.log(TAG, 'Plugin active');
+        if (!window.hideViewedV23BadgeObserver) {
+            window.hideViewedV23BadgeObserver = new MutationObserver(hideStreamingTmdbBadges);
+            window.hideViewedV23BadgeObserver.observe(document.body, { childList: true, subtree: true });
+        }
+        console.log(TAG, 'Plugin active');
     }
 
     function waitForLampa() {
