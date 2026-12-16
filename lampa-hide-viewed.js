@@ -244,10 +244,10 @@
         }
     }
 
-    // Remove a completed movie from Lampa's standard non-favorite lists.
-    // Keep 'book' (Favorites) and 'viewed'.
+    // Remove a completed movie from the watch-later list only.
+    // Keep history, favorites ('book'), and viewed.
     function removeFromOtherLists(movie) {
-        ['wath', 'history'].forEach(function (type) {
+        ['wath'].forEach(function (type) {
             try {
                 var items = Lampa.Favorite.get({ type: type }) || [];
                 var exists = items.some(function (item) {
